@@ -2,6 +2,18 @@
 
 English | [日本語](./README.ja.md)
 
+> [!NOTE]
+> **Esta es una copia (fork) de [windschord/keyflow](https://github.com/windschord/keyflow) con una corrección.**
+>
+> Con las dos manos (modo **Both**), al reproducir la partitura todas las teclas que sonaban salían
+> en el mismo naranja y no se distinguía qué mano tocaba cada nota. Ahora la **mano derecha se pinta
+> en azul** y la **mano izquierda en verde**, igual que la guía de «siguiente nota», y los botones
+> **Left (L)** y **Right (R)** llevan un cuadradito de su color a modo de leyenda.
+>
+> ![Antes y después del teclado con las dos manos](docs/capturas/antes-despues-teclado.png)
+>
+> Detalles del cambio y estado del proyecto: [AGENTS.md](./AGENTS.md).
+
 A desktop app for practicing piano with your own MusicXML scores and a MIDI keyboard.
 It aims to deliver a Synthesia / Piano Marvel-like experience with the sheet music you already own.
 
