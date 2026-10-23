@@ -35,15 +35,28 @@
   - Verificado: 979 pruebas unitarias OK (14 nuevas), typecheck, lint, prettier y lint de
     comentarios en japonés OK; y la app real arrancada con Playwright: en modo Both reproduciendo,
     la mano izquierda sale verde (`#3E9B2F`) y la derecha azul (`#2F7FE0`); antes, ambas `#FF9800`.
+- **2026-10-23 — Instalable para el Mac del padre** (Mac con chip Apple, arm64):
+  - `keyflow-0.1.0-colores-manos-arm64.dmg` publicado en el Release `colores-manos-1` del fork:
+    <https://github.com/Alvaro-Rovira/correccion-musica/releases/tag/colores-manos-1>
+    (SHA-256 `a26850447633e0c1b5c579ce8c2b8e0bb6b3aea18e597762214e287824727de1`).
+  - Firmado «ad-hoc» (`-c.mac.identity=-`), no con certificado de Apple: macOS avisa la primera
+    vez y hay que permitirlo en Ajustes del Sistema → Privacidad y seguridad → «Abrir igualmente».
+    Sin esa firma (config original `identity: null`) la firma del bundle queda rota y un Mac con
+    chip Apple diría que la app «está dañada».
+  - Mismo `appId` y nombre que la oficial: al instalarlo la sustituye y conserva ajustes y
+    biblioteca. Versión interna 0.1.0 (igual que la oficial).
+  - Verificado: `codesign --verify --deep --strict` OK dentro del `.dmg`; la app del `.dmg`
+    arranca y pinta las manos en verde/azul en la prueba con Playwright.
 
 ## Estado actual
 
 - Rama `main` del fork = `main` original (`ba01c68`) + los commits de 2026-10-23.
 - Remotos: `origin` = fork del usuario (`Alvaro-Rovira/correccion-musica`, público);
   `upstream` = `windschord/keyflow`. No se ha abierto ningún PR al autor original.
-- No hay instalable propio todavía: el padre usa la versión oficial (Microsoft Store en Windows o
-  `.dmg` de GitHub Releases en macOS), que **no** lleva este arreglo. Para que lo tenga hace falta
-  generar un instalable desde este fork o que el autor original acepte el cambio.
+- El padre usa un **Mac con chip Apple (arm64)**. Su instalable con el arreglo está en el Release
+  `colores-manos-1` del fork (ver historial). Solo se publicó arm64; no hay versión Intel ni Windows.
+- Las etiquetas del fork **no** empiezan por `v` a propósito: el workflow de release del original
+  se dispara con `v*` si algún día se activan las Actions.
 - GitHub Actions viene desactivado por defecto en los forks; no se ha activado.
 - Datos y configuración: ninguno propio. La app guarda ajustes con electron-store en la carpeta
   de datos de usuario del sistema y las anotaciones en `<partitura>.annotation.json`.
@@ -88,7 +101,18 @@ npx prettier --check <archivos>
 npm run build          # compila a out/
 npm run dev            # abre la app en modo desarrollo
 npm run test:e2e       # E2E con Playwright para Electron (compila antes)
-npm run build:mac      # instalable macOS (.dmg/.zip sin firmar)
+npm run build:mac      # instalable macOS del original (.dmg/.zip, sin firma: ver «Trampas»)
+```
+
+Instalable del padre (Mac con chip Apple), tal como se generó el 2026-10-23:
+
+```bash
+npm run build
+npx electron-builder --mac dmg --arm64 -c.mac.identity=- \
+  -c.directories.output=/ruta/fuera/del/Escritorio/dist-mac \
+  -c.artifactName='${productName}-${version}-colores-manos-${arch}.${ext}'
+codesign --verify --deep --strict /ruta/fuera/del/Escritorio/dist-mac/mac-arm64/keyflow.app
+gh release create colores-manos-N <dmg> -R Alvaro-Rovira/correccion-musica   # con notas para el padre
 ```
 
 Verificación visual usada el 2026-10-23: un guion Node con `playwright-core` (`_electron.launch`
@@ -106,14 +130,20 @@ Despliegue: no aplica (app de escritorio). Publicar = `git push origin main`.
 - La reproducción solo filtra por mano en modos Left/Right; en Both suenan las dos.
 - Si una misma tecla la tocan las dos manos a la vez, gana la última nota registrada (comportamiento
   heredado del original).
+- **La carpeta está en el Escritorio, sincronizado con iCloud**: iCloud añade atributos
+  (`com.apple.fileprovider.fpfs#P`, `FinderInfo`) y `codesign` falla con «resource fork, Finder
+  information, or similar detritus not allowed». Genera el instalable con
+  `-c.directories.output` fuera del Escritorio (p. ej. en `/private/tmp/...`).
+- Con `identity: null` (config original) electron-builder no firma y la firma del binario de
+  Electron queda inválida («code has no resources but signature indicates they must be present»).
+  En Mac con chip Apple eso provoca «la app está dañada». Usa `-c.mac.identity=-` (ad-hoc).
 - Los forks no ejecutan Actions hasta activarlas; el workflow de release del original publica en
   GitHub Releases al subir tags `v*` si se activan.
 
 ## Pendiente
 
-- Que el padre pueda instalar esta versión: saber si usa Windows o Mac. En Mac: `npm run build:mac`
-  y subir el `.dmg` a un Release del fork. En Windows la versión oficial es solo de Microsoft Store;
-  haría falta otro empaquetado (p. ej. NSIS/portable) o que el autor original integre el cambio.
+- Confirmar con el padre que el instalable del Release `colores-manos-1` se abre y que distingue
+  bien las manos con su teclado MIDI.
 - Opcional: proponer el arreglo al autor original (PR a `windschord/keyflow`), con permiso.
 - Opcional: traducción al español de la interfaz (ahora solo inglés/japonés).
 

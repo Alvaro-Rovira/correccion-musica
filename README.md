@@ -12,6 +12,12 @@ English | [日本語](./README.ja.md)
 >
 > ![Antes y después del teclado con las dos manos](docs/capturas/antes-despues-teclado.png)
 >
+> **Descarga para Mac con chip Apple (M1, M2, M3…):** `keyflow-0.1.0-colores-manos-arm64.dmg` en
+> [Releases](https://github.com/Alvaro-Rovira/correccion-musica/releases/tag/colores-manos-1).
+> Ábrelo y arrastra keyflow a Aplicaciones (sustituye a la versión oficial y conserva tus partituras y
+> ajustes). La primera vez, macOS avisará de que no puede verificar la app: ve a **Ajustes del
+> Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente**.
+>
 > Detalles del cambio y estado del proyecto: [AGENTS.md](./AGENTS.md).
 
 A desktop app for practicing piano with your own MusicXML scores and a MIDI keyboard.
