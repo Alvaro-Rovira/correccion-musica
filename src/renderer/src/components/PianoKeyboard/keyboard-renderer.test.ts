@@ -339,6 +339,108 @@ describe('発音中ノーツの鍵盤表示（TASK-057: 再生中の鍵盤表示
   });
 });
 
+// 2026-10-23 利用者要望: 両手モードの再生中、発音中の鍵がすべて同じsounding色
+// （オレンジ）になり、どちらの手の音か区別できなかった。soundingHands（MIDI番号→手）が
+// 与えられた鍵は、ガイド色と同じ色系統（右手=青系、左手=緑系）の発音中色で描画する。
+describe('発音中ノーツの左右色分け（両手モードで右手/左手を区別する）', () => {
+  it('右手の発音中ノーツはsoundingRight色、左手の発音中ノーツはsoundingLeft色で描画される', () => {
+    const { ctx, fillStyles } = createColorTrackingCtx();
+
+    renderKeyboard({
+      ctx,
+      expectedNotes: [],
+      pressedKeys: new Set(),
+      incorrectKeys: new Set(),
+      annotations: [],
+      practiceMode: 'both',
+      soundingNotes: new Set([60, 48]),
+      soundingHands: new Map([
+        [60, 'right'],
+        [48, 'left'],
+      ]),
+    });
+
+    expect(fillStyles.filter((s) => s === KEY_COLORS.white.soundingRight)).toHaveLength(1);
+    expect(fillStyles.filter((s) => s === KEY_COLORS.white.soundingLeft)).toHaveLength(1);
+    expect(fillStyles).not.toContain(KEY_COLORS.white.sounding);
+  });
+
+  it('黒鍵の発音中ノーツも手ごとの黒鍵用発音中色で描画される', () => {
+    const { ctx, fillStyles } = createColorTrackingCtx();
+
+    renderKeyboard({
+      ctx,
+      expectedNotes: [],
+      pressedKeys: new Set(),
+      incorrectKeys: new Set(),
+      annotations: [],
+      practiceMode: 'both',
+      soundingNotes: new Set([61, 49]),
+      soundingHands: new Map([
+        [61, 'right'],
+        [49, 'left'],
+      ]),
+    });
+
+    expect(fillStyles.filter((s) => s === KEY_COLORS.black.soundingRight)).toHaveLength(1);
+    expect(fillStyles.filter((s) => s === KEY_COLORS.black.soundingLeft)).toHaveLength(1);
+    expect(fillStyles).not.toContain(KEY_COLORS.black.sounding);
+  });
+
+  it('手が不明な発音中ノーツ（soundingHandsに無い/unknown）は従来のsounding色にフォールバックする', () => {
+    const { ctx, fillStyles } = createColorTrackingCtx();
+
+    renderKeyboard({
+      ctx,
+      expectedNotes: [],
+      pressedKeys: new Set(),
+      incorrectKeys: new Set(),
+      annotations: [],
+      practiceMode: 'both',
+      soundingNotes: new Set([60, 62]),
+      soundingHands: new Map([[62, 'unknown']]),
+    });
+
+    expect(fillStyles.filter((s) => s === KEY_COLORS.white.sounding)).toHaveLength(2);
+  });
+
+  it('押鍵中（correct）・誤打鍵（incorrect）の色は手ごとの発音中色より優先される', () => {
+    const { ctx, fillStyles } = createColorTrackingCtx();
+
+    renderKeyboard({
+      ctx,
+      expectedNotes: [],
+      pressedKeys: new Set([60]),
+      incorrectKeys: new Set([48]),
+      annotations: [],
+      practiceMode: 'both',
+      soundingNotes: new Set([60, 48]),
+      soundingHands: new Map([
+        [60, 'right'],
+        [48, 'left'],
+      ]),
+    });
+
+    expect(fillStyles.filter((s) => s === KEY_COLORS.white.correct)).toHaveLength(1);
+    expect(fillStyles.filter((s) => s === KEY_COLORS.white.incorrect)).toHaveLength(1);
+    expect(fillStyles).not.toContain(KEY_COLORS.white.soundingRight);
+    expect(fillStyles).not.toContain(KEY_COLORS.white.soundingLeft);
+  });
+
+  it('右手と左手の色は、ガイド色・発音中色とも白鍵/黒鍵のいずれでも互いに異なる', () => {
+    for (const keyColors of [KEY_COLORS.white, KEY_COLORS.black]) {
+      expect(keyColors.guidRight).not.toBe(keyColors.guidLeft);
+      expect(keyColors.soundingRight).not.toBe(keyColors.soundingLeft);
+      // 手ごとの発音中色は、押鍵フィードバック色・従来のsounding色とも区別できること。
+      for (const handColor of [keyColors.soundingRight, keyColors.soundingLeft]) {
+        expect([keyColors.correct, keyColors.incorrect, keyColors.sounding]).not.toContain(
+          handColor
+        );
+      }
+    }
+  });
+});
+
 describe('鍵の座標とインジケータ位置の整合（TASK-056）', () => {
   it('鍵盤の描画対象は指定範囲のキーのみである（getNotePositionの範囲内呼び出しでエラーにならない）', () => {
     const { ctx } = createMockCtx(696);

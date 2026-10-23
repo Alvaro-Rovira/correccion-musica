@@ -3,6 +3,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { renderHookWithStrictMode as renderHook } from '../tests/test-utils';
 import { usePractice } from './usePractice';
 import { usePracticeStore } from '../store';
+import type { Hand } from '../types';
 
 const handleNoteOnMock = vi.fn();
 const handleNoteOffMock = vi.fn();
@@ -579,6 +580,39 @@ describe('usePractice', () => {
         soundingCallback(new Set());
       });
       expect(result.current.soundingNotes).toEqual(new Set());
+    });
+
+    // 2026-10-23 利用者要望: 両手モードの再生中に右手/左手を色分けするための
+    // 「MIDI番号→手」の対応（audioEngineのコールバック第2引数）も公開する。
+    it('exposes which hand each sounding note belongs to (soundingHands, initially empty)', () => {
+      const { result } = renderHook(() => usePractice());
+      expect(result.current.soundingHands).toEqual(new Map());
+
+      const soundingCallback = setSoundingNotesCallbackMock.mock.calls[0][0] as (
+        notes: Set<number>,
+        hands: Map<number, Hand>
+      ) => void;
+
+      act(() => {
+        soundingCallback(
+          new Set([60, 48]),
+          new Map<number, Hand>([
+            [60, 'right'],
+            [48, 'left'],
+          ])
+        );
+      });
+      expect(result.current.soundingHands).toEqual(
+        new Map([
+          [60, 'right'],
+          [48, 'left'],
+        ])
+      );
+
+      act(() => {
+        soundingCallback(new Set(), new Map());
+      });
+      expect(result.current.soundingHands).toEqual(new Map());
     });
 
     it('unregisters the sounding-notes callback on unmount', () => {

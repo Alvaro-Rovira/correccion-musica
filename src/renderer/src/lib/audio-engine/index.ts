@@ -1,5 +1,5 @@
 import * as Tone from 'tone';
-import { Score, PracticeMode } from '../../types';
+import { Score, PracticeMode, Note, Hand } from '../../types';
 import { Metronome } from './metronome';
 import { groupNotesByStartTick, filterNotesByPracticeMode } from '../practice-engine/note-grouping';
 import {
@@ -31,14 +31,25 @@ export type PositionChangeCallback = (measureNumber: number, groupIndex: number)
 /**
  * 再生中に発音中のノーツ集合（MIDI番号）が変化するたびに呼ばれるコールバック
  * （TASK-057）。渡される `Set` はスナップショットであり、以後の変化で
- * ミューテートされない。
+ * ミューテートされない。第2引数はMIDI番号→手（Note.hand、未設定は'unknown'）の
+ * スナップショットで、両手モードの再生中に鍵盤上で右手/左手を色分けするために
+ * 使う（2026-10-23 利用者要望）。
  */
-export type SoundingNotesChangeCallback = (soundingNotes: Set<number>) => void;
+export type SoundingNotesChangeCallback = (
+  soundingNotes: Set<number>,
+  soundingHands: Map<number, Hand>
+) => void;
+
+/** 発音境界イベントの対象ノーツ（2026-10-23: 鍵盤の左右色分けのため手も保持する）。 */
+interface BoundaryNote {
+  midiNumber: number;
+  hand: Hand;
+}
 
 /** ある1tickに集約された発音開始/終了イベント（TASK-057）。 */
 interface NoteBoundaryEvent {
-  starts: number[];
-  ends: number[];
+  starts: BoundaryNote[];
+  ends: BoundaryNote[];
 }
 
 /**
@@ -75,7 +86,10 @@ export class AudioEngineService {
   // positionEventIds/onPositionChangeとは独立に、ノーツごとのstartTick/
   // (startTick+durationTicks)の境界で更新する。
   private soundingNoteEventIds: number[] = [];
-  private currentSoundingNotes: Set<number> = new Set();
+  // 2026-10-23 利用者要望: 発音中ノーツのMIDI番号→手。両手モードの再生中に
+  // 鍵盤上で右手/左手を色分けするため、集合ではなく手つきで保持する
+  // （通知時にMIDI番号の集合と手の対応の両方のスナップショットを渡す）。
+  private currentSoundingNotes: Map<number, Hand> = new Map();
 
   private onPositionChange: PositionChangeCallback | null = null;
   private onStop: (() => void) | null = null;
@@ -424,9 +438,9 @@ export class AudioEngineService {
     const events: { time: string; note: string; duration: string }[] = [];
     const boundaryEvents = new Map<number, NoteBoundaryEvent>();
 
-    const registerBoundary = (tick: number, kind: 'starts' | 'ends', midiNumber: number): void => {
+    const registerBoundary = (tick: number, kind: 'starts' | 'ends', note: Note): void => {
       const entry = boundaryEvents.get(tick) ?? { starts: [], ends: [] };
-      entry[kind].push(midiNumber);
+      entry[kind].push({ midiNumber: note.midiNumber, hand: note.hand ?? 'unknown' });
       boundaryEvents.set(tick, entry);
     };
 
@@ -453,8 +467,8 @@ export class AudioEngineService {
         // NOTE: 発音境界（鍵盤ハイライト用）と判定グループは記譜上の音価
         // （note.durationTicks）のまま変更しない（US-014データ要件、鍵盤ガイドは
         // 記譜基準）。ペダル延長はTone.Partへ渡す発音長にのみ反映する。
-        registerBoundary(note.startTick, 'starts', note.midiNumber);
-        registerBoundary(note.startTick + note.durationTicks, 'ends', note.midiNumber);
+        registerBoundary(note.startTick, 'starts', note);
+        registerBoundary(note.startTick + note.durationTicks, 'ends', note);
       });
 
       const groups = groupNotesByStartTick(measure.notes);
@@ -478,11 +492,12 @@ export class AudioEngineService {
       .sort(([tickA], [tickB]) => tickA - tickB)
       .forEach(([tick, { starts, ends }]) => {
         const eventId = Tone.getTransport().schedule((time) => {
-          ends.forEach((midiNumber) => this.currentSoundingNotes.delete(midiNumber));
-          starts.forEach((midiNumber) => this.currentSoundingNotes.add(midiNumber));
-          const snapshot = new Set(this.currentSoundingNotes);
+          ends.forEach(({ midiNumber }) => this.currentSoundingNotes.delete(midiNumber));
+          starts.forEach(({ midiNumber, hand }) => this.currentSoundingNotes.set(midiNumber, hand));
+          const notesSnapshot = new Set(this.currentSoundingNotes.keys());
+          const handsSnapshot = new Map(this.currentSoundingNotes);
           Tone.getDraw().schedule(() => {
-            this.onSoundingNotesChange?.(snapshot);
+            this.onSoundingNotesChange?.(notesSnapshot, handsSnapshot);
           }, time);
         }, `${tick}i`);
         this.soundingNoteEventIds.push(eventId);
@@ -635,8 +650,8 @@ export class AudioEngineService {
    * （停止・一時停止・スコア差し替え時）。
    */
   private resetSoundingNotes(): void {
-    this.currentSoundingNotes = new Set();
-    this.onSoundingNotesChange?.(new Set());
+    this.currentSoundingNotes = new Map();
+    this.onSoundingNotesChange?.(new Set(), new Map());
   }
 
   /**
@@ -656,7 +671,7 @@ export class AudioEngineService {
     this.clearPositionEvents();
     this.clearSoundingNoteEvents();
     this.clearLoopReleaseEvent();
-    this.currentSoundingNotes = new Set();
+    this.currentSoundingNotes = new Map();
 
     // TASK-106: 保留中のロード上限タイマーを解除する。破棄後に発火させると、
     // 使われないフォールバック音源をTone.js上に生成してしまう。

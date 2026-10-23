@@ -4,7 +4,7 @@ import { AudioEngineService } from '../lib/audio-engine';
 import { WebMidiService } from '../lib/midi/web-midi';
 import { usePracticeStore } from '../store';
 import { useMidi } from './useMidi';
-import type { NoteJudgement } from '../types';
+import type { Hand, NoteJudgement } from '../types';
 
 /** noteId -> 正誤ハイライト色。ScoreRenderer の noteHighlights prop にそのまま渡す形。 */
 export type NoteHighlights = Record<string, 'correct' | 'incorrect'>;
@@ -86,6 +86,9 @@ export function usePractice() {
   // 再生中のみ非空になり、停止・一時停止・スコア差し替え時はaudioEngine側で
   // 自動的に空集合へ戻る。
   const [soundingNotes, setSoundingNotes] = useState<Set<number>>(new Set());
+  // 2026-10-23 利用者要望: 発音中ノーツのMIDI番号→手。両手モードの再生中に
+  // 鍵盤上で右手/左手を色分けするため、soundingNotesと同時に更新される。
+  const [soundingHands, setSoundingHands] = useState<Map<number, Hand>>(new Map());
 
   // 正誤判定結果に応じた楽譜上のハイライト（REQ-004-003/004）。
   // ScoreRenderer に noteId -> 'correct'|'incorrect' のマップとして渡し、
@@ -222,8 +225,9 @@ export function usePractice() {
   // 独立にノーツ単位の発音開始/終了境界を通知するたびに、そのままstateへ
   // 反映する。
   useEffect(() => {
-    audioEngine.setSoundingNotesCallback((notes) => {
+    audioEngine.setSoundingNotesCallback((notes, hands) => {
       setSoundingNotes(notes);
+      setSoundingHands(hands);
     });
 
     return () => {
@@ -349,5 +353,6 @@ export function usePractice() {
     handleKeyClick,
     noteHighlights,
     soundingNotes,
+    soundingHands,
   };
 }

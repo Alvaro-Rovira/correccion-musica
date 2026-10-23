@@ -124,9 +124,11 @@ export const en: Messages = {
     groupTitle:
       'Switch the practice target (left/right/both hands). Separate from the fingering target selection',
     left: 'Left (L)',
-    leftTitle: 'Practice the left hand only (shortcut: L)',
+    leftTitle:
+      'Practice the left hand only (shortcut: L). The left hand is shown in green on the keyboard',
     right: 'Right (R)',
-    rightTitle: 'Practice the right hand only (shortcut: R)',
+    rightTitle:
+      'Practice the right hand only (shortcut: R). The right hand is shown in blue on the keyboard',
     both: 'Both (B)',
     bothTitle: 'Practice both hands (shortcut: B)',
   },

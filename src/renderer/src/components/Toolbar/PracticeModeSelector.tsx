@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { usePracticeStore } from '../../store';
 import { useTranslation } from '../../lib/i18n/useTranslation';
+import { KEY_COLORS } from '../PianoKeyboard/key-layout';
 
 const BTN_STYLE: React.CSSProperties = {
   height: '36px',
@@ -11,6 +12,29 @@ const BTN_STYLE: React.CSSProperties = {
   backgroundColor: 'white',
   cursor: 'pointer',
 };
+
+/**
+ * 左手/右手ボタン内の色見本（2026-10-23 利用者要望）。両手モードで鍵盤の色が
+ * どちらの手か分からなかったため、鍵盤上の色（ガイド色、発音中色はその濃色）を
+ * ボタン自体に示して凡例として機能させる。装飾なのでaria-hiddenとし、色の説明は
+ * 各ボタンのtitle（leftTitle/rightTitle）に文章で含める。
+ */
+const HandSwatch: React.FC<{ hand: 'left' | 'right' }> = ({ hand }) => (
+  <span
+    data-testid={`mode-${hand}-swatch`}
+    aria-hidden="true"
+    style={{
+      display: 'inline-block',
+      width: '10px',
+      height: '10px',
+      marginRight: '6px',
+      verticalAlign: 'middle',
+      borderRadius: '2px',
+      backgroundColor: hand === 'left' ? KEY_COLORS.white.guidLeft : KEY_COLORS.white.guidRight,
+      border: `1px solid ${hand === 'left' ? KEY_COLORS.white.soundingLeft : KEY_COLORS.white.soundingRight}`,
+    }}
+  />
+);
 
 const BTN_ACTIVE_STYLE: React.CSSProperties = {
   ...BTN_STYLE,
@@ -70,6 +94,7 @@ export const PracticeModeSelector: React.FC = () => {
         style={practiceMode === 'left' ? BTN_ACTIVE_STYLE : BTN_STYLE}
         onClick={() => setPracticeMode('left')}
       >
+        <HandSwatch hand="left" />
         {t.practiceModeSelector.left}
       </button>
       <button
@@ -78,6 +103,7 @@ export const PracticeModeSelector: React.FC = () => {
         style={practiceMode === 'right' ? BTN_ACTIVE_STYLE : BTN_STYLE}
         onClick={() => setPracticeMode('right')}
       >
+        <HandSwatch hand="right" />
         {t.practiceModeSelector.right}
       </button>
       <button

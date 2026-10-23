@@ -44,6 +44,11 @@ export const KEY_COLORS = {
     // guidLeft）・押鍵フィードバック色（correct/incorrect）のいずれとも
     // 区別できるよう独立した色相（オレンジ系）にする。
     sounding: '#FF9800',
+    // 2026-10-23 利用者要望: 両手モードの再生中に右手/左手を区別できるよう、
+    // 手が分かる発音中ノーツはガイド色と同じ色系統（右手=青系、左手=緑系）の
+    // より濃い色で描画する。手が不明なノーツは従来のsounding色のまま。
+    soundingRight: '#2F7FE0',
+    soundingLeft: '#3E9B2F',
   },
   black: {
     normal: '#1A1A1A',
@@ -52,6 +57,8 @@ export const KEY_COLORS = {
     correct: '#CCA028',
     incorrect: '#CC3333',
     sounding: '#B36B00',
+    soundingRight: '#1F5FB8',
+    soundingLeft: '#2E7A22',
   },
 };
 

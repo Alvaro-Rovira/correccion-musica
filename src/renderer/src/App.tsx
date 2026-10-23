@@ -80,6 +80,7 @@ function App(): React.JSX.Element {
     handleKeyClick,
     noteHighlights,
     soundingNotes,
+    soundingHands,
   } = usePractice();
 
   const annotationStore = React.useRef(new AnnotationStoreService());
@@ -861,6 +862,7 @@ function App(): React.JSX.Element {
           height={pianoHeight}
           keyboardSize={keyboardSize}
           soundingNotes={soundingNotes}
+          soundingHands={soundingHands}
         />
       </div>
     </div>

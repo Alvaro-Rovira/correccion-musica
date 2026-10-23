@@ -598,6 +598,67 @@ describe('AudioEngineService', () => {
       expect(new Set(onSoundingNotesChange.mock.calls.at(-1)![0])).toEqual(new Set());
     });
 
+    // 2026-10-23 利用者要望: 両手モードの再生中に右手/左手を鍵盤上で色分けするため、
+    // 発音中ノーツ集合と同時に「MIDI番号→手（Note.hand）」の対応も通知する。
+    it('reports which hand each sounding note belongs to (second callback argument) so the keyboard can colour both hands differently', () => {
+      const onSoundingNotesChange = vi.fn();
+      service.setSoundingNotesCallback(onSoundingNotesChange);
+      service.loadScore(makeDurationScore());
+
+      const scheduleCalls = (Tone.getTransport().schedule as unknown as Mock).mock.calls;
+      const boundaryCallbacks = scheduleCalls
+        .slice(4)
+        .map(([callback]) => callback as (time: number) => void);
+
+      boundaryCallbacks[0](0); // tick 0: whole note(60, right) + quarter1(48, left) start
+      expect(onSoundingNotesChange.mock.calls.at(-1)![1]).toEqual(
+        new Map([
+          [60, 'right'],
+          [48, 'left'],
+        ])
+      );
+
+      boundaryCallbacks[1](1); // tick 480: quarter1(48) ends, quarter2(50, left) starts
+      expect(onSoundingNotesChange.mock.calls.at(-1)![1]).toEqual(
+        new Map([
+          [60, 'right'],
+          [50, 'left'],
+        ])
+      );
+
+      boundaryCallbacks[2](2); // tick 960: quarter2(50) ends, quarter3(52, left) starts
+      boundaryCallbacks[3](3); // tick 1440: quarter3(52) ends, quarter4(53, left) starts
+      expect(onSoundingNotesChange.mock.calls.at(-1)![1]).toEqual(
+        new Map([
+          [60, 'right'],
+          [53, 'left'],
+        ])
+      );
+
+      boundaryCallbacks[4](4); // tick 1920: whole note(60) and quarter4(53) end
+      expect(onSoundingNotesChange.mock.calls.at(-1)![1]).toEqual(new Map());
+    });
+
+    it('reports hand "unknown" for sounding notes without Note.hand (legacy scores)', () => {
+      const onSoundingNotesChange = vi.fn();
+      service.setSoundingNotesCallback(onSoundingNotesChange);
+      service.loadScore(makeScore());
+
+      // makeScore(): 2 judgement-group calls (tick 0/480) are registered first, then
+      // the boundary calls (tick 0/480/960). makeScore()'s notes have no Note.hand.
+      const scheduleCalls = (Tone.getTransport().schedule as unknown as Mock).mock.calls;
+      const [tick0Callback, tick0Time] = scheduleCalls[2];
+      expect(tick0Time).toBe('0i');
+      (tick0Callback as (time: number) => void)(0); // C4(60) + C3(48) start
+
+      expect(onSoundingNotesChange.mock.calls.at(-1)![1]).toEqual(
+        new Map([
+          [60, 'unknown'],
+          [48, 'unknown'],
+        ])
+      );
+    });
+
     it('does not throw when a boundary tick fires and no onSoundingNotesChange callback is registered', () => {
       service.loadScore(makeDurationScore());
 
@@ -615,7 +676,7 @@ describe('AudioEngineService', () => {
 
       service.loadScore(makeDurationScore());
 
-      expect(onSoundingNotesChange).toHaveBeenCalledWith(new Set());
+      expect(onSoundingNotesChange).toHaveBeenCalledWith(new Set(), new Map());
     });
 
     it('clears previously scheduled boundary events (along with judgement-group events) when the score is replaced', () => {
@@ -639,7 +700,7 @@ describe('AudioEngineService', () => {
 
       service.stopAccompaniment();
 
-      expect(onSoundingNotesChange).toHaveBeenCalledWith(new Set());
+      expect(onSoundingNotesChange).toHaveBeenCalledWith(new Set(), new Map());
     });
 
     it('clears sounding notes when pauseAccompaniment is called', () => {
@@ -652,7 +713,7 @@ describe('AudioEngineService', () => {
 
       service.pauseAccompaniment();
 
-      expect(onSoundingNotesChange).toHaveBeenCalledWith(new Set());
+      expect(onSoundingNotesChange).toHaveBeenCalledWith(new Set(), new Map());
     });
   });
 

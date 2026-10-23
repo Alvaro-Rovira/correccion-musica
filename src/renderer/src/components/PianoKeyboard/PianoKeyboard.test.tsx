@@ -617,6 +617,40 @@ describe('PianoKeyboard から renderKeyboard への soundingNotes 伝搬（TASK
   });
 });
 
+// 2026-10-23 利用者要望: PianoKeyboardがrenderKeyboardへsoundingHands（発音中ノーツの
+// MIDI番号→手）を実際に伝搬していることの結線検証。
+describe('PianoKeyboard から renderKeyboard への soundingHands 伝搬（両手の色分け）', () => {
+  it('soundingHandsプロパティで手が分かる発音中の鍵は、その手の発音中色で描画される', () => {
+    const { ctx, fillStyles } = createColorTrackingCtx();
+    HTMLCanvasElement.prototype.getContext = vi.fn(
+      () => ctx
+    ) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+
+    render(
+      <PianoKeyboard
+        expectedNotes={[]}
+        pressedKeys={new Set()}
+        incorrectKeys={new Set()}
+        annotations={[]}
+        practiceMode="both"
+        onKeyClick={() => {}}
+        height={150}
+        soundingNotes={new Set([60, 48])}
+        soundingHands={
+          new Map<number, Hand>([
+            [60, 'right'],
+            [48, 'left'],
+          ])
+        }
+      />
+    );
+
+    expect(fillStyles).toContain(KEY_COLORS.white.soundingRight);
+    expect(fillStyles).toContain(KEY_COLORS.white.soundingLeft);
+    expect(fillStyles).not.toContain(KEY_COLORS.white.sounding);
+  });
+});
+
 describe('鍵盤ガイドの左右色分け（REQ-005-002 / TASK-041, note.hand基準はTASK-048）', () => {
   it('hand=rightの白鍵ノーツはguidRight色で描画される', () => {
     const { ctx, fillStyles } = createColorTrackingCtx();

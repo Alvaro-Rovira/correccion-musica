@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, MouseEvent } from 'react';
-import { PracticeMode, Note, Annotation, KeyboardSize } from '../../types';
+import { PracticeMode, Note, Annotation, KeyboardSize, Hand } from '../../types';
 import { renderKeyboard } from './keyboard-renderer';
 import { WHITE_KEY_WIDTH, getNotePosition, countWhiteKeys, KEYBOARD_PRESETS } from './key-layout';
 
@@ -25,6 +25,11 @@ export interface PianoKeyboardProps {
    * （発音中表示なし、後方互換）。
    */
   soundingNotes?: Set<number>;
+  /**
+   * 発音中ノーツのMIDI番号→手（2026-10-23 利用者要望）。両手モードの再生中に
+   * 右手/左手の発音中の鍵を色分けする。未指定時は従来通り単色（sounding色）。
+   */
+  soundingHands?: Map<number, Hand>;
 }
 
 /**
@@ -57,6 +62,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
   height,
   keyboardSize = 88,
   soundingNotes = new Set(),
+  soundingHands = new Map(),
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { midiMin, midiMax } = KEYBOARD_PRESETS[keyboardSize];
@@ -76,6 +82,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
           midiMin,
           midiMax,
           soundingNotes,
+          soundingHands,
         });
       }
     }
@@ -89,6 +96,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
     midiMin,
     midiMax,
     soundingNotes,
+    soundingHands,
   ]);
 
   const handleCanvasClick = (e: MouseEvent<HTMLCanvasElement>) => {

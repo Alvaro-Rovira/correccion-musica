@@ -127,9 +127,9 @@ export const ja = {
   practiceModeSelector: {
     groupTitle: '練習対象（左手/右手/両手）を切り替えます。運指対象の選択とは別です',
     left: '左手 (L)',
-    leftTitle: '左手のみを練習対象にします（ショートカット: L）',
+    leftTitle: '左手のみを練習対象にします（ショートカット: L）。鍵盤では左手を緑で表示します',
     right: '右手 (R)',
-    rightTitle: '右手のみを練習対象にします（ショートカット: R）',
+    rightTitle: '右手のみを練習対象にします（ショートカット: R）。鍵盤では右手を青で表示します',
     both: '両手 (B)',
     bothTitle: '両手を練習対象にします（ショートカット: B）',
   },

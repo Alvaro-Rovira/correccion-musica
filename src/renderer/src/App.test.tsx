@@ -1105,6 +1105,13 @@ describe('App - soundingNotesの伝搬（TASK-057）', () => {
 
     expect(latestPianoKeyboardProps.soundingNotes).toEqual(new Set());
   });
+
+  // 2026-10-23 利用者要望: 両手の色分けに使うsoundingHandsも同様に伝搬する。
+  it('passes an empty soundingHands map to PianoKeyboard initially (no playback in progress)', () => {
+    render(<App />);
+
+    expect(latestPianoKeyboardProps.soundingHands).toEqual(new Map());
+  });
 });
 
 describe('App - drag & drop file open (TASK-053)', () => {

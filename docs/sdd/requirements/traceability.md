@@ -36,6 +36,7 @@
 | REQ-005-005 | △ | getNotePosition範囲外throwのみ。TASK-056で88鍵（既定・後方互換）に加え76/61/49鍵のプリセット選択に対応（KEYBOARD_PRESETS、key-layout.test/keyboard-renderer.test/PianoKeyboard.test）。「最低でも88鍵」の既定は変更なし（keyboardSize省略時は従来通り88鍵）。「スクロール可能」部分は引き続き無検証。TASK-058で鍵盤のセンタリング（safe center）と余白のヘッダー同色化（#e0e0e0）を追加し、センタリング下のクリック座標→MIDI変換をPianoKeyboard.testで検証 |
 | REQ-005-006 | ○ | usePractice.test（handleKeyClickがaudioEngine.playNote(midiNumber)を呼ぶことを検証）+ 従来通りの正誤判定・note-offスケジュール検証。TASK-047で対応済み |
 | REQ-005-007 | ○ | PianoKeyboard.test（実描画関数への座標アサーション）。TASK-055で運指の一括表示/非表示トグル追加。App.test（showFingerings=false時にPianoKeyboardへ空のannotationsが渡ることを結線検証、ONで復元） |
+| REQ-005-008 | ○ | keyboard-renderer.test（soundingHandsに基づくsoundingRight/soundingLeft色、手が不明な場合のsounding色フォールバック、押鍵フィードバック色の優先）+ audio-engine.test（発音中ノーツの手をコールバック第2引数で通知、Note.hand未設定は'unknown'）+ usePractice.test/PianoKeyboard.test/App.test（soundingHandsの結線）+ PracticeModeSelector.test（左手/右手ボタンの色見本とtitleの色説明）。実起動でも、両手モード再生中に左手=緑系・右手=青系で描画されることを確認した（docs/capturas/antes-despues-teclado.png） |
 | REQ-006-001 | ○ | parser + practice-flow.test（App経路） |
 | REQ-006-002 | ○ | Toolbar.test + App.test + audio-engine.test |
 | REQ-006-003 | ○ | ui-slice.test（setBpmがoriginalBpm比20%-200%でクランプ、境界値含む）+ Toolbar.test（BPM入力の実クランプ挙動）+ TempoControl（title文言とUI表示範囲を比率ベースへ統一）。TASK-046で対応済み |

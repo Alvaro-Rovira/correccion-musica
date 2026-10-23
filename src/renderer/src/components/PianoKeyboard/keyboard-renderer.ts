@@ -1,4 +1,4 @@
-import { PracticeMode, Note, Annotation } from '../../types';
+import { PracticeMode, Note, Annotation, Hand } from '../../types';
 import { getNotePosition, KEY_COLORS, MIDI_MIN, MIDI_MAX } from './key-layout';
 
 interface RenderOptions {
@@ -20,6 +20,12 @@ interface RenderOptions {
    * 点灯し続ける表示に使う。省略時は既存動作のまま（発音中表示なし）。
    */
   soundingNotes?: Set<number>;
+  /**
+   * 発音中ノーツのMIDI番号→手（2026-10-23 利用者要望）。両手モードの再生中に
+   * 右手/左手の発音中の鍵を色分けするために使う。省略時、または手が
+   * 'right'/'left'以外のノーツは従来のsounding色で描画する（後方互換）。
+   */
+  soundingHands?: Map<number, Hand>;
 }
 
 // 範囲外ノーツのインジケータ（TASK-056）の見た目のパラメータ。
@@ -91,6 +97,7 @@ export function renderKeyboard({
   midiMin = MIDI_MIN,
   midiMax = MIDI_MAX,
   soundingNotes = new Set(),
+  soundingHands = new Map(),
 }: RenderOptions) {
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
@@ -123,7 +130,16 @@ export function renderKeyboard({
     } else if (isPressed) {
       fillColor = isBlack ? KEY_COLORS.black.correct : KEY_COLORS.white.correct;
     } else if (isSounding) {
-      fillColor = isBlack ? KEY_COLORS.black.sounding : KEY_COLORS.white.sounding;
+      // 2026-10-23 利用者要望: 両手モードでは発音中の鍵が全てsounding色になり
+      // 左右の手を区別できなかったため、手が分かる場合はその手の発音中色にする。
+      const keyColors = isBlack ? KEY_COLORS.black : KEY_COLORS.white;
+      const soundingHand = soundingHands.get(midiNumber);
+      fillColor =
+        soundingHand === 'right'
+          ? keyColors.soundingRight
+          : soundingHand === 'left'
+            ? keyColors.soundingLeft
+            : keyColors.sounding;
     } else if (expectedNote) {
       // REQ-005-002: 右手=青系、左手=緑系。パート単位のPart.handではなく、
       // parser算出済みのNote.hand（TASK-048）に基づいて判定する。1パート2段譜でも

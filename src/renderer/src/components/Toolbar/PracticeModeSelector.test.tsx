@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { PracticeModeSelector } from './PracticeModeSelector';
 import { usePracticeStore } from '../../store';
+import { KEY_COLORS } from '../PianoKeyboard/key-layout';
 
 describe('PracticeModeSelector labels and tooltips', () => {
   beforeEach(() => {
@@ -35,5 +36,53 @@ describe('PracticeModeSelector labels and tooltips', () => {
     expect(left.getAttribute('title')).toMatch(/L/);
     expect(right.getAttribute('title')).toMatch(/R/);
     expect(both.getAttribute('title')).toMatch(/B/);
+  });
+});
+
+// 2026-10-23 利用者要望: 両手モードで鍵盤の色がどちらの手か分からなかったため、
+// 左手/右手ボタンに鍵盤上の色（ガイド色）の見本を付け、凡例として機能させる。
+describe('PracticeModeSelector hand colour legend', () => {
+  beforeEach(() => {
+    usePracticeStore.setState({ practiceMode: 'both', language: 'ja' });
+  });
+
+  afterEach(() => {
+    usePracticeStore.setState({ practiceMode: 'both' });
+  });
+
+  it('shows a colour swatch matching the keyboard colour of each hand on the left/right buttons', () => {
+    render(<PracticeModeSelector />);
+
+    const leftSwatch = screen.getByTestId('mode-left-swatch');
+    const rightSwatch = screen.getByTestId('mode-right-swatch');
+
+    expect(screen.getByTestId('mode-left')).toContainElement(leftSwatch);
+    expect(screen.getByTestId('mode-right')).toContainElement(rightSwatch);
+    expect(leftSwatch).toHaveStyle({ backgroundColor: KEY_COLORS.white.guidLeft });
+    expect(rightSwatch).toHaveStyle({ backgroundColor: KEY_COLORS.white.guidRight });
+    // 見本は装飾であり、読み上げ対象はボタンのラベル（と色を説明するtitle）とする。
+    expect(leftSwatch).toHaveAttribute('aria-hidden', 'true');
+    expect(rightSwatch).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('does not add a swatch to the both-hands button', () => {
+    render(<PracticeModeSelector />);
+
+    expect(screen.getByTestId('mode-both').querySelector('[data-testid$="-swatch"]')).toBeNull();
+  });
+
+  it('names the keyboard colour of each hand in the button tooltips (Japanese)', () => {
+    render(<PracticeModeSelector />);
+
+    expect(screen.getByTestId('mode-left').getAttribute('title')).toMatch(/緑/);
+    expect(screen.getByTestId('mode-right').getAttribute('title')).toMatch(/青/);
+  });
+
+  it('names the keyboard colour of each hand in the button tooltips (English)', () => {
+    usePracticeStore.setState({ language: 'en' });
+    render(<PracticeModeSelector />);
+
+    expect(screen.getByTestId('mode-left').getAttribute('title')).toMatch(/green/i);
+    expect(screen.getByTestId('mode-right').getAttribute('title')).toMatch(/blue/i);
   });
 });
