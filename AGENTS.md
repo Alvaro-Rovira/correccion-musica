@@ -17,7 +17,7 @@
 ## Historial de cambios
 
 - 2026-06-21 → 2026-10-17: desarrollo original de `windschord` (74 commits, v0.1.0-rc.1 el
-  2026-07-09 y v0.1.0 el 2026-08-11; último commit original `ba01c68`). Ver `git log`.
+  2026-07-09 y v0.1.0 el 2026-08-11; último commit original `f78b1b6`). Ver `git log`.
 - **2026-10-23 — Colores por mano con las dos manos** (petición del padre del usuario):
   - Problema: en modo «Both (B)», al reproducir, todas las teclas que suenan salían en el mismo
     naranja y no se distinguía la mano derecha de la izquierda (con una sola mano no pasaba porque
@@ -50,7 +50,7 @@
 
 ## Estado actual
 
-- Rama `main` del fork = `main` original (`ba01c68`) + los commits de 2026-10-23.
+- Rama `main` del fork = `main` original (`f78b1b6`) + los commits de 2026-10-23.
 - Remotos: `origin` = fork del usuario (`Alvaro-Rovira/correccion-musica`, público);
   `upstream` = `windschord/keyflow`. No se ha abierto ningún PR al autor original.
 - El padre usa un **Mac con chip Apple (arm64)**. Su instalable con el arreglo está en el Release
